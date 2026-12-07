@@ -1,0 +1,17 @@
+name: topup
+on:
+  schedule: [{ cron: '23,53 * * * *' }]   # GitHub skips many of these, so book days ahead
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: topup
+jobs:
+  topup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 topup.py test && python3 topup.py
+        env: { BUFFER_KEY: '${{ secrets.BUFFER_KEY }}' }
+      - if: always()
+        run: |
+          git config user.name autopost; git config user.email autopost@users.noreply.github.com
+          git add queue.json; git diff --cached --quiet || (git commit -m "queue update" && git push)
